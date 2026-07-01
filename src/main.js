@@ -13,6 +13,7 @@ import { drawRoute } from './render/route.js';
 import { drawRover, drawCamera } from './render/rover.js';
 import { loadImageFromFile, loadImageFromUrl, loadSampleManifest } from './io/imageLoad.js';
 import { downloadMission, parseMissionFile } from './io/mission.js';
+import { openMapPicker, recaptureFromRef } from './ui/mapPicker.js';
 import { initHmi, updateHmi } from './ui/hmi.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +36,12 @@ const stageVp = { w: 0, h: 0 };
 const cameraVp = { w: 0, h: 0 };
 
 let manifest = { samples: [] };
+
+// Background source can be an HTMLImageElement (samples/uploads) or a
+// stitched HTMLCanvasElement (map capture); read dimensions uniformly.
+function srcDims(src) {
+  return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height };
+}
 
 const MIN_Z = 0.03;
 const MAX_Z = 24;
@@ -71,15 +78,35 @@ async function loadSampleById(id) {
   const s = manifest.samples.find((x) => x.id === id);
   if (!s) return;
   const img = await loadImageFromUrl(s.file);
-  const view = fitView(img.naturalWidth, img.naturalHeight, stageVp.w, stageVp.h);
+  const d = srcDims(img);
+  const view = fitView(d.w, d.h, stageVp.w, stageVp.h);
   dispatch({ type: 'LOAD_BACKGROUND', image: img, kind: 'sample', ref: s.id, mpp: s.mpp, view });
+  syncControls();
+}
+
+// Called when the map picker returns a stitched satellite background.
+function onMapCapture(cap) {
+  const view = fitView(cap.widthPx, cap.heightPx, stageVp.w, stageVp.h);
+  dispatch({
+    type: 'LOAD_BACKGROUND',
+    image: cap.canvas,
+    kind: 'map',
+    ref: cap.mapRef?.provider || 'map',
+    mpp: cap.mpp,
+    widthPx: cap.widthPx,
+    heightPx: cap.heightPx,
+    mapRef: cap.mapRef,
+    boundary: cap.boundary,
+    view,
+  });
   syncControls();
 }
 
 async function loadUploadFile(file) {
   try {
     const img = await loadImageFromFile(file);
-    const view = fitView(img.naturalWidth, img.naturalHeight, stageVp.w, stageVp.h);
+    const d = srcDims(img);
+    const view = fitView(d.w, d.h, stageVp.w, stageVp.h);
     dispatch({ type: 'LOAD_BACKGROUND', image: img, kind: 'upload', ref: file.name, mpp: null, view });
     syncControls();
   } catch (err) {
@@ -109,6 +136,22 @@ async function loadMissionFile(file) {
     const view = mission.view || fitView(img.naturalWidth, img.naturalHeight, stageVp.w, stageVp.h);
     dispatch({ type: 'LOAD_BACKGROUND', image: img, kind: 'sample', ref: s.id, mpp: mission.background.mpp ?? s.mpp, view });
     dispatch({ type: 'APPLY_MISSION_DATA', mission });
+  } else if (mission.background.kind === 'map' && mission.background.mapRef) {
+    // Re-fetch the satellite imagery from the saved location (no bytes stored).
+    try {
+      const cap = await recaptureFromRef(mission.background.mapRef);
+      const view = mission.view || fitView(cap.widthPx, cap.heightPx, stageVp.w, stageVp.h);
+      dispatch({
+        type: 'LOAD_BACKGROUND', image: cap.canvas, kind: 'map',
+        ref: mission.background.ref, mpp: mission.background.mpp ?? cap.mpp,
+        widthPx: cap.widthPx, heightPx: cap.heightPx,
+        mapRef: mission.background.mapRef, view,
+      });
+      dispatch({ type: 'APPLY_MISSION_DATA', mission });
+    } catch (err) {
+      state.runtime.alert = { level: 'fault', text: `Could not rebuild map background: ${err.message}` };
+      updateHmi(state);
+    }
   } else {
     // upload-backed mission: stash and wait for the user to attach the image
     dispatch({ type: 'STASH_PENDING_MISSION', mission });
@@ -128,6 +171,8 @@ function wireToolbar() {
     if (e.target.files[0]) loadUploadFile(e.target.files[0]);
     e.target.value = '';
   });
+
+  $('btn-from-map').addEventListener('click', () => openMapPicker({ onCapture: onMapCapture }));
 
   $('btn-cal-line').addEventListener('click', () => dispatch({ type: 'BEGIN_CALIBRATION', mode: 'line' }));
   $('btn-cal-width').addEventListener('click', () => dispatch({ type: 'BEGIN_CALIBRATION', mode: 'width' }));

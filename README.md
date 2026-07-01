@@ -29,7 +29,21 @@ screen is already live.
 **Map**
 - **Pan** — drag empty space.
 - **Zoom** — mouse wheel; the point under the cursor stays fixed.
+- **From map** — open a real satellite map, find your orchard, optionally trace its
+  border, and pull the view in as a background (see below).
 - **Upload** your own field — toolbar *Upload image*, or drag an image onto the map.
+
+**From map (satellite capture)**
+- Click **From map** to open the picker. Search for a place (or *Locate me*), pan and
+  zoom to your orchard.
+- Optionally click **Draw boundary** and click corner points to trace the orchard edge.
+- Click **Use this area →**. The visible extent (or your traced boundary's bounding box)
+  is stitched into a background image.
+- Because the map is georeferenced, the background arrives **already calibrated** —
+  metres-per-pixel is computed from the map projection, so you can skip manual calibration.
+- Imagery source is selectable: **Esri World Imagery** (global satellite, default),
+  **USGS Imagery** (USA, public domain), or a **custom XYZ tile URL** (paste your own,
+  e.g. a keyed MapTiler/Mapbox template). This feature needs an internet connection.
 
 **Calibration (scale)** — sets metres-per-pixel so physics is metre-true.
 - **Reference line** — click two points a known distance apart, then type the real
@@ -60,9 +74,12 @@ screen is already live.
 - **Save** downloads a small JSON file containing the background reference,
   calibration (`mpp`), view transform, route points + indices, and rover settings.
 - **Load** restores all of that. Sample-backed missions reload their background
-  immediately. **Upload-backed missions** store only a filename reference — you'll
-  be prompted to re-attach the local image, after which the route is restored.
-- Mission JSON **never** contains image bytes.
+  immediately. **Map-backed missions** re-fetch the satellite imagery from the saved
+  location (bounds + zoom), so they also restore automatically — no image file needed.
+  **Upload-backed missions** store only a filename reference — you'll be prompted to
+  re-attach the local image, after which the route is restored.
+- Mission JSON **never** contains image bytes — only a reference (sample id, map
+  location, or filename), the route, calibration, and any traced field boundary.
 
 ## Sample imagery
 
@@ -76,6 +93,24 @@ python3 tools/make_samples.py   # requires Pillow: pip install pillow
 
 `assets/samples/samples.json` records each sample's pixel size and real-world
 `mpp`, which is how a sample loads pre-calibrated.
+
+## Map imagery & licensing
+
+The **From map** feature displays third-party satellite tiles for on-screen viewing and
+captures the current view as a local background. You are responsible for using a source
+under terms that fit your use:
+
+- **Esri World Imagery** (default) — free for **non-commercial** use **with attribution**;
+  the attribution string is shown in the picker. Not for commercial use as configured here.
+- **USGS Imagery** — U.S. only, **public domain**.
+- **Custom XYZ URL** — paste a template you're licensed for (e.g. a keyed MapTiler or
+  Mapbox satellite URL) for commercial or redistribution use.
+
+Note: Google Maps / Google Earth imagery is intentionally **not** supported — Google's
+terms prohibit scraping or exporting their tiles into another application. The picker
+gives you the same "mark your orchard on a satellite map" workflow using sources that
+permit it. No imagery is redistributed with this repo; tiles are fetched at runtime and
+only ever displayed, never saved into mission files.
 
 ## Privacy
 
@@ -103,8 +138,11 @@ src/
   io/
     imageLoad.js         Local uploads + sample loading
     mission.js           JSON save/load (no image bytes)
+    mapProviders.js      Satellite/aerial tile source registry
+    mapCapture.js        Web Mercator math + tile stitching → background
   ui/
     hmi.js               Console wiring + telemetry refresh
+    mapPicker.js         "From map" modal (Leaflet + boundary drawing)
 tools/
   make_samples.py        Regenerates the synthetic sample orchards
 ```

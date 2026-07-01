@@ -10,6 +10,12 @@
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
     rel="stylesheet"
   />
+  <!-- Leaflet (map picker). Loaded from CDN; the app runs without it,
+       only the "From map" feature needs it. -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJ9pMngbwioXcqToxVP7wPjQm0Ru8=" crossorigin=""></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -25,6 +31,7 @@
       <div class="tool-group" role="group" aria-label="Background">
         <label class="tool-label" for="sample-select">Orchard</label>
         <select id="sample-select" class="control"></select>
+        <button id="btn-from-map" class="control">From map</button>
         <button id="btn-upload" class="control">Upload image</button>
       </div>
 
@@ -129,6 +136,9 @@
   <!-- hidden file inputs -->
   <input id="file-bg" type="file" accept="image/*" hidden />
   <input id="file-mission" type="file" accept="application/json,.json" hidden />
+
+  <!-- map picker modal (populated by src/ui/mapPicker.js) -->
+  <div id="map-modal" class="mp-modal" hidden></div>
 
   <script type="module" src="src/main.js"></script>
 </body>

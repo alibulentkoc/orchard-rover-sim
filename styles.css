@@ -307,3 +307,123 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 @media (prefers-reduced-motion: reduce) {
   .control.authorize.armed, .camera-dot, .battery-fill { animation: none; transition: none; }
 }
+
+/* ============================================================
+   Map picker modal ("From map")
+   ============================================================ */
+
+.mp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 11, 12, 0.72);
+  backdrop-filter: blur(3px);
+}
+.mp-modal[hidden] { display: none; }
+
+.mp-panel {
+  width: min(1040px, 96vw);
+  height: min(760px, 92vh);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  padding: 14px;
+}
+
+.mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mp-title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.mp-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mp-bar #mp-search { flex: 1 1 260px; }
+.mp-bar #mp-provider { flex: 0 0 auto; }
+.mp-url { flex: 1 1 100%; font-family: var(--mono); font-size: 12px; }
+
+.mp-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+.mp-result {
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mp-result:hover { border-color: var(--accent); }
+.mp-result.muted { color: var(--muted); cursor: default; }
+
+.mp-map {
+  flex: 1 1 auto;
+  min-height: 220px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0c0f10;
+}
+/* Leaflet dark-friendly tweaks */
+.mp-map .leaflet-control-zoom a {
+  background: var(--panel-2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.mp-map .leaflet-bar a:hover { background: var(--panel); }
+
+.mp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mp-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mp-hint {
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 46ch;
+}
+.control.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.mp-attrib {
+  color: var(--muted);
+  font-size: 11px;
+  font-family: var(--mono);
+  text-align: right;
+}
+
+@media (max-width: 620px) {
+  .mp-panel { height: 94vh; padding: 10px; }
+  .mp-hint { display: none; }
+}

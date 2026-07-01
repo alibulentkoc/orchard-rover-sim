@@ -12,6 +12,10 @@ export function serializeMission(state) {
       mpp: state.background.mpp,
       widthPx: state.background.widthPx,
       heightPx: state.background.heightPx,
+      mapRef: state.background.mapRef || null,
+    },
+    field: {
+      boundary: (state.field?.boundary || []).map((p) => ({ ix: round(p.ix), iy: round(p.iy) })),
     },
     view: {
       tx: round(state.view.tx),

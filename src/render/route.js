@@ -15,6 +15,25 @@ export function drawRoute(ctx, state, vp) {
   const view = state.view;
   const editable = EDIT_MODES.has(state.mode);
 
+  // --- orchard field boundary (traced on the map) ---
+  const boundary = state.field?.boundary;
+  if (boundary && boundary.length >= 2) {
+    ctx.save();
+    ctx.beginPath();
+    boundary.forEach((p, i) => {
+      const s = imageToScreen(p.ix, p.iy, view);
+      if (i === 0) ctx.moveTo(s.sx, s.sy); else ctx.lineTo(s.sx, s.sy);
+    });
+    if (boundary.length >= 3) ctx.closePath();
+    ctx.fillStyle = 'rgba(78,192,200,0.07)';
+    ctx.strokeStyle = 'rgba(78,192,200,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([7, 5]);
+    if (boundary.length >= 3) ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // --- calibration overlay ---
   const calib = state.runtime.calib;
   if (calib.active && calib.mode === 'line' && calib.p1) {

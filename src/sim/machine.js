@@ -94,9 +94,10 @@ export function dispatch(action) {
       const { image, kind, ref, view, mpp } = action;
       state.background = {
         kind, ref, image,
-        widthPx: image.naturalWidth,
-        heightPx: image.naturalHeight,
+        widthPx: action.widthPx ?? image.naturalWidth,
+        heightPx: action.heightPx ?? image.naturalHeight,
         mpp: mpp ?? null,
+        mapRef: action.mapRef ?? null,
       };
       state.view = view;
       // a background swap invalidates the existing route + run
@@ -105,6 +106,7 @@ export function dispatch(action) {
         holdIsCustom: false,
         segmentLengths: [], cumulativeLengths: [], totalLengthPx: 0,
       };
+      state.field = { boundary: (action.boundary || []).map((p) => ({ ix: p.ix, iy: p.iy })) };
       Object.assign(r, {
         state: 'IDLE', progressPx: 0, batteryPct: 100, headingRad: 0,
         etaSec: 0, distanceRemainingPx: 0, faultReason: null,
@@ -114,9 +116,11 @@ export function dispatch(action) {
       rt.calib = { active: false, mode: null, p1: null, p2: null };
       rt.selectedHandleIndex = -1;
       state.mode = mpp != null ? 'CALIBRATED' : 'BACKGROUND_LOADED';
-      setAlert('info', mpp != null
-        ? 'Background loaded and pre-calibrated. Draw a route over the rows.'
-        : 'Background loaded. Calibrate scale, or continue in illustrative mode.');
+      setAlert('info', kind === 'map'
+        ? 'Satellite background captured and auto-calibrated from the map. Draw a delivery route.'
+        : (mpp != null
+          ? 'Background loaded and pre-calibrated. Draw a route over the rows.'
+          : 'Background loaded. Calibrate scale, or continue in illustrative mode.'));
       markDirty('bg', 'route');
 
       // If a mission was waiting on an uploaded image, apply it now.
@@ -392,6 +396,9 @@ export function dispatch(action) {
 // Apply route + view + rover settings from a parsed mission (image already set).
 function applyMissionData(mission) {
   if (mission.view) state.view = { ...mission.view };
+  if (mission.field && Array.isArray(mission.field.boundary)) {
+    state.field = { boundary: mission.field.boundary.map((p) => ({ ix: p.ix, iy: p.iy })) };
+  }
   const r = mission.route || {};
   state.route.points = (r.points || []).map((p) => ({ ix: p.ix, iy: p.iy }));
   recomputeRouteCache();

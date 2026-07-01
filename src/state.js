@@ -24,9 +24,13 @@ export function createInitialState() {
       widthPx: 0,
       heightPx: 0,
       mpp: null,         // metres per pixel; null = uncalibrated / illustrative
+      mapRef: null,      // for map-sourced backgrounds: {provider,template,bounds,zoom}
     },
 
     view: { tx: 0, ty: 0, z: 1 },
+
+    // Optional orchard boundary traced on the map, stored in image space.
+    field: { boundary: [] },  // [{ ix, iy }]
 
     route: {
       points: [],        // [{ ix, iy }] in image space
