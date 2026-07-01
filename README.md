@@ -44,6 +44,10 @@ screen is already live.
 - Imagery source is selectable: **Esri World Imagery** (global satellite, default),
   **USGS Imagery** (USA, public domain), or a **custom XYZ tile URL** (paste your own,
   e.g. a keyed MapTiler/Mapbox template). This feature needs an internet connection.
+- The map library (Leaflet) is loaded on demand from a CDN the first time you open the
+  picker. If your network blocks CDNs, the picker will say so in the console alert strip;
+  you can self-host by downloading Leaflet 1.9.4 and pointing the loader in
+  `src/ui/mapPicker.js` at your local copy.
 
 **Calibration (scale)** — sets metres-per-pixel so physics is metre-true.
 - **Reference line** — click two points a known distance apart, then type the real

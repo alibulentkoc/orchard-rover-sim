@@ -172,7 +172,10 @@ function wireToolbar() {
     e.target.value = '';
   });
 
-  $('btn-from-map').addEventListener('click', () => openMapPicker({ onCapture: onMapCapture }));
+  $('btn-from-map').addEventListener('click', () => openMapPicker({
+    onCapture: onMapCapture,
+    onError: (msg) => { state.runtime.alert = { level: 'fault', text: msg }; updateHmi(state); },
+  }));
 
   $('btn-cal-line').addEventListener('click', () => dispatch({ type: 'BEGIN_CALIBRATION', mode: 'line' }));
   $('btn-cal-width').addEventListener('click', () => dispatch({ type: 'BEGIN_CALIBRATION', mode: 'width' }));

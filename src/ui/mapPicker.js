@@ -18,6 +18,57 @@ let onCaptureCb = null;
 
 const $ = (id) => document.getElementById(id);
 
+// ---- load Leaflet on demand (with CDN fallbacks) ----------------------------
+
+const LEAFLET_CSS = [
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
+];
+const LEAFLET_JS = [
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
+];
+
+function injectCss(href) {
+  return new Promise((resolve) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = href;
+    l.onload = resolve;
+    l.onerror = resolve; // best effort; map still works with default styling
+    document.head.appendChild(l);
+  });
+}
+
+function injectScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`could not load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+let leafletPromise = null;
+function ensureLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletPromise) return leafletPromise;
+  leafletPromise = (async () => {
+    await injectCss(LEAFLET_CSS[0]).catch(() => {});
+    let lastErr;
+    for (const src of LEAFLET_JS) {
+      try {
+        await injectScript(src);
+        if (window.L) return;
+      } catch (e) { lastErr = e; }
+    }
+    if (!window.L) throw (lastErr || new Error('Leaflet unavailable'));
+  })();
+  return leafletPromise;
+}
+
 function el(tag, cls, html) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -270,13 +321,23 @@ async function doCapture() {
 
 // ---- open / close -----------------------------------------------------------
 
-export function openMapPicker({ onCapture }) {
-  if (!window.L) {
-    alert('The map picker needs an internet connection to load the map library.');
+export async function openMapPicker({ onCapture, onError }) {
+  const fail = (msg) => {
+    if (onError) onError(msg); else alert(msg);
+  };
+  const root = $('map-modal');
+  if (!root) { fail('Map picker container is missing.'); return; }
+
+  // Show the modal immediately with a loading note, then load Leaflet.
+  onCaptureCb = onCapture;
+  try {
+    await ensureLeaflet();
+  } catch (e) {
+    fail(`Map library could not load (${e.message}). Check your network/firewall, or self-host Leaflet — see the README.`);
     return;
   }
-  onCaptureCb = onCapture;
-  const root = buildModal();
+
+  buildModal();
   root.hidden = false;
 
   if (!map) {
