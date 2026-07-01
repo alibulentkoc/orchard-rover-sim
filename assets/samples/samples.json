@@ -1,0 +1,23 @@
+{
+  "license": "Sample imagery is original and released under CC0 (public domain).",
+  "samples": [
+    {
+      "id": "riverside-rows",
+      "file": "assets/samples/riverside-rows.png",
+      "widthPx": 1600,
+      "heightPx": 1100,
+      "mpp": 0.125,
+      "label": "Riverside Rows",
+      "note": "Flat block, 6 m tree spacing."
+    },
+    {
+      "id": "hillside-grove",
+      "file": "assets/samples/hillside-grove.png",
+      "widthPx": 1500,
+      "heightPx": 1200,
+      "mpp": 0.125,
+      "label": "Hillside Grove",
+      "note": "Tighter 5 m spacing, sloped light."
+    }
+  ]
+}

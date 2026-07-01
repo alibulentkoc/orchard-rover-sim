@@ -1,0 +1,24 @@
+# Dependencies / build output
+node_modules/
+dist/
+build/
+
+# Local runtime artifacts — keep personal fields and missions out of the repo
+# (uploaded backgrounds never leave the browser, but don't commit them either)
+*.local.*
+missions/
+mission-*.json
+my-orchards/
+uploads/
+
+# Python cache from the sample generator
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

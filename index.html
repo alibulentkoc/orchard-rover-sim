@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orchard Rover Delivery Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Setup controls -->
+    <header id="toolbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">ORCHARD ROVER</span>
+        <span class="brand-sub">delivery console</span>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Background">
+        <label class="tool-label" for="sample-select">Orchard</label>
+        <select id="sample-select" class="control"></select>
+        <button id="btn-upload" class="control">Upload image</button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Calibration">
+        <label class="tool-label">Scale</label>
+        <button id="btn-cal-line" class="control">Reference line</button>
+        <button id="btn-cal-width" class="control">Image width</button>
+        <button id="btn-illustrative" class="control">Illustrative</button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Route">
+        <label class="tool-label">Route</label>
+        <button id="btn-edit" class="control">Edit route</button>
+        <button id="btn-hold-point" class="control">Set hold point</button>
+        <button id="btn-clear" class="control">Clear</button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Mission file">
+        <label class="tool-label">Mission</label>
+        <button id="btn-save" class="control">Save</button>
+        <button id="btn-load" class="control">Load</button>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <!-- Map: stacked canvases (image space → screen space) -->
+      <section id="stage" aria-label="Orchard map">
+        <canvas id="c-bg"></canvas>
+        <canvas id="c-route"></canvas>
+        <canvas id="c-rover"></canvas>
+        <div id="drop-hint"><span>Drop an orchard image to use your own field</span></div>
+      </section>
+
+      <!-- Operator console (DOM overlay) -->
+      <aside id="console" aria-label="Operator console">
+        <div class="console-head">
+          <span class="console-title">ROVER STATUS</span>
+          <span id="hud-state" class="state-badge" data-level="idle">IDLE</span>
+        </div>
+
+        <div class="telemetry">
+          <div class="tl"><span class="tl-k">Speed</span><span id="tl-speed" class="tl-v">1.6 m/s</span></div>
+          <div class="tl"><span class="tl-k">Distance left</span><span id="tl-dist" class="tl-v">—</span></div>
+          <div class="tl"><span class="tl-k">ETA</span><span id="tl-eta" class="tl-v">0:00</span></div>
+          <div class="tl"><span class="tl-k">Scale</span><span id="tl-scale" class="tl-v">—</span></div>
+        </div>
+
+        <div class="battery">
+          <div class="battery-row">
+            <span class="tl-k">Battery</span>
+            <span id="tl-batt" class="tl-v">100%</span>
+          </div>
+          <div class="battery-track"><div id="batt-bar" class="battery-fill" data-level="ok" style="width:100%"></div></div>
+        </div>
+
+        <div id="alert" class="alert" data-level="info" role="status" aria-live="polite">
+          Load a sample orchard or upload a background to begin.
+        </div>
+
+        <div class="camera">
+          <div class="camera-label"><span>ROVER CAM</span><span class="camera-dot" aria-hidden="true"></span></div>
+          <canvas id="camera" width="320" height="220"></canvas>
+        </div>
+
+        <!-- Calibration inline input (hidden until two points / width prompt) -->
+        <div id="calib-panel" class="calib" hidden>
+          <label id="calib-label" class="tl-k" for="calib-input">Real length (m)</label>
+          <div class="calib-row">
+            <input id="calib-input" class="control" type="number" min="0" step="0.1" inputmode="decimal" placeholder="metres" />
+            <button id="calib-set" class="control primary">Set</button>
+            <button id="calib-cancel" class="control">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Run controls -->
+        <div class="controls">
+          <button id="btn-start" class="control run" disabled>Start</button>
+          <button id="btn-hold" class="control run" disabled>Hold</button>
+          <button id="btn-authorize" class="control authorize" disabled>Authorize</button>
+          <button id="btn-abort" class="control run" disabled>Abort</button>
+          <button id="btn-reset" class="control run" disabled>Reset</button>
+        </div>
+
+        <div class="sliders">
+          <div class="slider">
+            <label for="timescale">Time scale <span id="timescale-val" class="mono">1.00×</span></label>
+            <input id="timescale" type="range" min="0.25" max="16" step="0.25" value="1" />
+          </div>
+          <div class="slider">
+            <label for="cfg-speed">Rover speed <span id="cfg-speed-val" class="mono">1.6 m/s</span></label>
+            <input id="cfg-speed" type="range" min="0.4" max="6" step="0.1" value="1.6" />
+          </div>
+          <div class="slider">
+            <label for="cfg-crop">Camera crop <span id="cfg-crop-val" class="mono">22 m</span></label>
+            <input id="cfg-crop" type="range" min="6" max="60" step="1" value="22" />
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- hidden file inputs -->
+  <input id="file-bg" type="file" accept="image/*" hidden />
+  <input id="file-mission" type="file" accept="application/json,.json" hidden />
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
